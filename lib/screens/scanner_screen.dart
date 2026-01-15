@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lector_qr_admin/screens/login_screen.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:flutter_spinkit/flutter_spinkit.dart';
 import '../services/ticket_service.dart';
 import '../widgets/custom_alert_dialog.dart';
 import '../services/auth_service.dart';
@@ -21,7 +20,9 @@ class ScannerScreenState extends State<ScannerScreen> {
   );
 
   bool _isLoading = false;
-  bool _isScanning = true;
+  bool _isProcessing = false;
+  String? _lastScannedCode;
+  DateTime? _lastScanTime;
 
   @override
   void dispose() {
@@ -30,10 +31,22 @@ class ScannerScreenState extends State<ScannerScreen> {
   }
 
   Future<void> _validateQRCode(String qrCode) async {
+    // Evitar múltiples escaneos del mismo código o escaneos muy seguidos
+    final now = DateTime.now();
+    if (_isProcessing ||
+        qrCode == _lastScannedCode ||
+        (_lastScanTime != null &&
+            now.difference(_lastScanTime!).inSeconds < 2)) {
+      return;
+    }
+
+    _lastScannedCode = qrCode;
+    _lastScanTime = now;
+    _isProcessing = true;
+
     if (!mounted) return;
 
     setState(() {
-      _isScanning = false;
       _isLoading = true;
     });
 
@@ -42,24 +55,26 @@ class ScannerScreenState extends State<ScannerScreen> {
 
       if (!mounted) return;
 
-      if (result.success) {
-        await _showResultDialog(
-            '¡Válido!', result.message, Icons.check_circle, Colors.green);
-      } else {
-        await _showResultDialog(
-            'Error', result.message, Icons.error, Colors.red);
-      }
+      await _showResultDialog(
+        result.success ? '¡Válido!' : 'Error',
+        result.message,
+        result.success ? Icons.check_circle : Icons.error,
+        result.success ? Colors.green : Colors.red,
+      );
     } catch (e) {
       if (!mounted) return;
-      await _showResultDialog('Error', 'Error al validar el código QR: $e',
-          Icons.error, Colors.red);
+      await _showResultDialog(
+        'Error',
+        'Error al validar el código QR: $e',
+        Icons.error,
+        Colors.red,
+      );
     } finally {
+      _isProcessing = false;
+      
       if (mounted) {
         setState(() {
           _isLoading = false;
-          _isScanning = true;
-          // Reiniciar el escáner
-          _controller.start();
         });
       }
     }
@@ -80,6 +95,25 @@ class ScannerScreenState extends State<ScannerScreen> {
     );
   }
 
+  Future<void> _handleLogout() async {
+    try {
+      await AuthService.logout();
+      if (!mounted) return;
+      if (!context.mounted) return;
+
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Error al cerrar sesión')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -90,70 +124,64 @@ class ScannerScreenState extends State<ScannerScreen> {
           IconButton(
             icon: ValueListenableBuilder(
               valueListenable: _controller.torchState,
-              builder: (context, state, child) {
+              builder: (context, state, _) {
                 return Icon(
-                    state == TorchState.off ? Icons.flash_off : Icons.flash_on);
+                  state == TorchState.off ? Icons.flash_off : Icons.flash_on,
+                  color: Colors.white,
+                );
               },
             ),
-            onPressed: () async {
-              await _controller.toggleTorch();
-            },
+            onPressed: () => _controller.toggleTorch(),
           ),
           IconButton(
             icon: const Icon(Icons.logout),
-            onPressed: () async {
-              // Cerrar sesión
-              await AuthService.logout();
-              if (!mounted) return;
-              if (!context.mounted) return;
-
-              Navigator.of(context).pushReplacement(
-                MaterialPageRoute(builder: (context) => const LoginScreen()),
-              );
-            },
+            onPressed: _handleLogout,
           ),
         ],
       ),
       body: Stack(
         children: [
-          if (_isScanning)
-            MobileScanner(
-              controller: _controller,
-              onDetect: (capture) {
-                final List<Barcode> barcodes = capture.barcodes;
-                for (final barcode in barcodes) {
-                  final String? code = barcode.rawValue;
-                  if (code != null && _isScanning) {
-                    _validateQRCode(code);
-                  }
+          // Vista del escáner
+          MobileScanner(
+            controller: _controller,
+            onDetect: (capture) {
+              if (_isLoading || _isProcessing) return;
+
+              final barcodes = capture.barcodes;
+              for (final barcode in barcodes) {
+                final code = barcode.rawValue;
+                if (code != null) {
+                  _validateQRCode(code);
+                  break; // Procesar solo un código a la vez
                 }
-              },
-            ),
+              }
+            },
+          ),
+
+          // Overlay de carga
           if (_isLoading)
-            const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  SpinKitFadingCircle(color: Colors.blue, size: 50.0),
-                  SizedBox(height: 16),
-                  Text(
-                    'Validando código...',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
-                ],
+            Container(
+              color: Colors.black54,
+              child: const Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CircularProgressIndicator(color: Colors.white),
+                    SizedBox(height: 16),
+                    Text(
+                      'Validando código...',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          if (!_isLoading && !_isScanning)
-            Center(
-              child: ElevatedButton(
-                onPressed: () {
-                  setState(() {
-                    _isScanning = true;
-                  });
-                },
-                child: const Text('Escanear otro código'),
-              ),
-            ),
+          
+          // Instrucciones inferiores
           Positioned(
             bottom: 32,
             left: 0,
