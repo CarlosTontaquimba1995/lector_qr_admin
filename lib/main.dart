@@ -1,7 +1,6 @@
-// lib/main.dart
 import 'package:flutter/material.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'screens/login_screen.dart';
 import 'screens/scanner_screen.dart';
 import 'screens/loading_screen.dart';
@@ -10,13 +9,28 @@ import 'constants/api_constants.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await ApiConstants.init();
-  await dotenv.load(fileName: ".env");
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
-  ]);
-  runApp(const MyApp());
+  
+  try {
+    await dotenv.load(fileName: '.env');
+    await ApiConstants.init();
+    
+    await SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.portraitDown,
+    ]);
+    
+    runApp(const MyApp());
+  } catch (e) {
+    runApp(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: Text('Error al iniciar la aplicación: $e'),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class MyApp extends StatelessWidget {
@@ -80,13 +94,8 @@ class AuthWrapper extends StatelessWidget {
           return const LoadingScreen();
         }
 
-        final bool isAuthenticated = snapshot.data ?? false;
-
-        if (isAuthenticated) {
-          return const ScannerScreen();
-        } else {
-          return const LoginScreen();
-        }
+        final isAuthenticated = snapshot.data ?? false;
+        return isAuthenticated ? const ScannerScreen() : const LoginScreen();
       },
     );
   }
