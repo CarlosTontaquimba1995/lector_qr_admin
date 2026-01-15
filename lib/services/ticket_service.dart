@@ -28,6 +28,8 @@ class TicketService {
           'success': false,
           'message': responseData['message'] ?? 'Error al validar el ticket',
           'error': responseData['error'],
+          'codigo': responseData['codigo'],
+          'fecha_uso': responseData['fecha_uso'],
         });
       }
     } catch (e) {

@@ -55,12 +55,31 @@ class ScannerScreenState extends State<ScannerScreen> {
 
       if (!mounted) return;
 
-      await _showResultDialog(
-        result.success ? '¡Válido!' : 'Error',
-        result.message,
-        result.success ? Icons.check_circle : Icons.error,
-        result.success ? Colors.green : Colors.red,
-      );
+      if (result.codigo == 'TICKET_YA_USADO') {
+        final fechaUso = result.fechaUso != null
+            ? '\n\nFecha de uso: ${DateTime.parse(result.fechaUso!).toLocal().toString().substring(0, 16)}'
+            : '';
+        await _showResultDialog(
+          'Ticket ya utilizado',
+          '${result.error}$fechaUso',
+          Icons.warning_amber_rounded,
+          Colors.orange,
+        );
+      } else if (result.codigo == 'TICKET_NO_ENCONTRADO') {
+        await _showResultDialog(
+          'Ticket no encontrado',
+          'El código escaneado no existe en el sistema.\n\nPor favor, verifica el código e inténtalo de nuevo.',
+          Icons.error_outline,
+          Colors.orange,
+        );
+      } else {
+        await _showResultDialog(
+          result.success ? '¡Válido!' : 'Error',
+          result.error ?? result.message,
+          result.success ? Icons.check_circle : Icons.error,
+          result.success ? Colors.green : Colors.red,
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       await _showResultDialog(
@@ -182,26 +201,32 @@ class ScannerScreenState extends State<ScannerScreen> {
             ),
           
           // Instrucciones inferiores
-          Positioned(
+          // Inside the Positioned widget for the instruction text, update the Text widget and its container:
+Positioned(
             bottom: 32,
-            left: 0,
-            right: 0,
+            left: 16,
+            right: 16,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: Colors.black54, // Semi-transparent black background
+                borderRadius: BorderRadius.circular(8),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black26,
+                    blurRadius: 8,
+                    offset: Offset(0, 4),
+                  ),
+                ],
+              ),
               child: const Text(
                 'Escanea el código QR del ticket para validar la entrada',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  shadows: [
-                    Shadow(
-                      offset: Offset(1.0, 1.0),
-                      blurRadius: 3.0,
-                      color: Colors.black87,
-                    ),
-                  ],
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.5,
                 ),
               ),
             ),

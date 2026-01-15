@@ -6,9 +6,11 @@ import 'screens/login_screen.dart';
 import 'screens/scanner_screen.dart';
 import 'screens/loading_screen.dart';
 import 'services/auth_service.dart';
+import 'constants/api_constants.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await ApiConstants.init();
   await dotenv.load(fileName: ".env");
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,

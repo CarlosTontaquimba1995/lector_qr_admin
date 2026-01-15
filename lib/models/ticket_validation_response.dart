@@ -3,12 +3,16 @@ class TicketValidationResponse {
   final String message;
   final Map<String, dynamic>? data;
   final String? error;
+  final String? codigo;
+  final String? fechaUso;
 
   TicketValidationResponse({
     required this.success,
     required this.message,
     this.data,
     this.error,
+    this.codigo,
+    this.fechaUso,
   });
 
   factory TicketValidationResponse.fromJson(Map<String, dynamic> json) {
@@ -17,6 +21,8 @@ class TicketValidationResponse {
       message: json['message'] ?? '',
       data: json['data'],
       error: json['error'],
+      codigo: json['codigo'],
+      fechaUso: json['fecha_uso'],
     );
   }
 
