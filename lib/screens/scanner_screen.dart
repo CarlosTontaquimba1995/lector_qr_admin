@@ -199,26 +199,23 @@ class ScannerScreenState extends State<ScannerScreen> {
                 ),
               ),
             ),
-          
-          // Instrucciones inferiores
-          // Inside the Positioned widget for the instruction text, update the Text widget and its container:
-Positioned(
-            bottom: 32,
-            left: 16,
-            right: 16,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: Colors.black54, // Semi-transparent black background
-                borderRadius: BorderRadius.circular(8),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black26,
-                    blurRadius: 8,
-                    offset: Offset(0, 4),
-                  ),
-                ],
-              ),
+          Positioned(
+                        bottom: 32,
+                        left: 16,
+                        right: 16,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          decoration: BoxDecoration(
+              color: Colors.black54,
+              borderRadius: BorderRadius.circular(8),
+              boxShadow: const [
+                BoxShadow(
+                  color: Colors.black26,
+                  blurRadius: 8,
+                  offset: Offset(0, 4),
+                ),
+              ],
+            ),
               child: const Text(
                 'Escanea el código QR del ticket para validar la entrada',
                 textAlign: TextAlign.center,
