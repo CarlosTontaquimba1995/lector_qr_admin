@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:lector_qr_admin/models/ticket_validation_response.dart';
 import 'package:lector_qr_admin/screens/login_screen.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import '../services/ticket_service.dart';
 import '../widgets/custom_alert_dialog.dart';
+import '../widgets/ticket_details_dialog.dart';
 import '../services/auth_service.dart';
 
 class ScannerScreen extends StatefulWidget {
@@ -72,12 +74,14 @@ class ScannerScreenState extends State<ScannerScreen> {
           Icons.error_outline,
           Colors.orange,
         );
+      } else if (result.success) {
+        await _showTicketDetails(result);
       } else {
         await _showResultDialog(
-          result.success ? '¡Válido!' : 'Error',
+          'Error',
           result.error ?? result.mensaje ?? 'Error desconocido',
-          result.success ? Icons.check_circle : Icons.error,
-          result.success ? Colors.green : Colors.red,
+          Icons.error,
+          Colors.red,
         );
       }
     } catch (e) {
@@ -110,6 +114,17 @@ class ScannerScreenState extends State<ScannerScreen> {
         icon: icon,
         iconColor: color,
         onPressed: () => Navigator.of(context).pop(),
+      ),
+    );
+  }
+
+  Future<void> _showTicketDetails(TicketValidationResponse ticket) async {
+    return showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => TicketDetailsDialog(
+        ticket: ticket,
+        onClose: () => Navigator.of(context).pop(),
       ),
     );
   }
