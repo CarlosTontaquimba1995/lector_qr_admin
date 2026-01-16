@@ -75,7 +75,7 @@ class ScannerScreenState extends State<ScannerScreen> {
       } else {
         await _showResultDialog(
           result.success ? '¡Válido!' : 'Error',
-          result.error ?? result.message,
+          result.error ?? result.mensaje ?? 'Error desconocido',
           result.success ? Icons.check_circle : Icons.error,
           result.success ? Colors.green : Colors.red,
         );

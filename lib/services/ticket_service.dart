@@ -49,34 +49,33 @@ class TicketService {
       if (response.statusCode == 200) {
         return TicketValidationResponse.fromJson(responseData);
       } else {
-        return TicketValidationResponse.fromJson({
-          'success': false,
-          'message': responseData['message'] ?? 'Error al validar el ticket',
-          'error': responseData['error'],
-          'codigo': responseData['codigo'],
-          'fecha_uso': responseData['fecha_uso'],
-        });
+        return TicketValidationResponse(
+          success: false,
+          error: responseData['error'] ?? 'Error al validar el ticket',
+          codigo: responseData['codigo'],
+          fechaUso: responseData['fecha_uso'],
+        );
       }
     } on FormatException catch (e) {
       print('❌ Error parsing response: $e');
       return TicketValidationResponse(
         success: false,
-        message: 'Error en el formato de la respuesta del servidor',
-        error: e.toString(),
+        error: 'Error en el formato de la respuesta del servidor',
+        codigo: 'FORMAT_ERROR',
       );
     } on http.ClientException catch (e) {
       print('🌐 Network error: $e');
       return TicketValidationResponse(
         success: false,
-        message: 'Error de conexión de red',
-        error: e.toString(),
+        error: 'Error de conexión de red',
+        codigo: 'NETWORK_ERROR',
       );
     } catch (e) {
       print('🔥 Unexpected error: $e');
       return TicketValidationResponse(
         success: false,
-        message: 'Error inesperado: ${e.toString()}',
-        error: e.toString(),
+        error: 'Error inesperado: ${e.toString()}',
+        codigo: 'UNKNOWN_ERROR',
       );
     }
   }
